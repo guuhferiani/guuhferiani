@@ -1,0 +1,53 @@
+name: Generate GitHub Stats
+
+on:
+  schedule:
+    # executa a cada 6 horas
+    - cron: "0 */6 * * *"
+
+  # permite rodar o job manualmente na aba Actions
+  workflow_dispatch:
+
+  # executa a cada push na main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generate-stats
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Generate stats SVGs
+        run: node .github/scripts/generate-stats.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_USERNAME: ${{ github.repository_owner }}
+          OUTPUT_DIR: dist
+          HIDE_LANGS: vue,php
+          LANGS_COUNT: "8"
+          TIMEZONE: America/Sao_Paulo
+
+      - name: Push stats SVGs to stats branch
+        uses: crazy-max/ghaction-github-pages@v4
+        with:
+          target_branch: stats
+          build_dir: dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
