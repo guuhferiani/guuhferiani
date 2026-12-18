@@ -2,8 +2,8 @@ name: Generate GitHub Stats
 
 on:
   schedule:
-    # executa a cada 6 horas
-    - cron: "0 */6 * * *"
+    # executa a cada 1 hora
+    - cron: "0 * * * *"
 
   # permite rodar o job manualmente na aba Actions
   workflow_dispatch:

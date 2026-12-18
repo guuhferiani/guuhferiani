@@ -33,6 +33,12 @@ const FALLBACK_LANG_COLORS = {
   php: '#4F5D95',
 };
 
+const DARK_BG_COLOR_OVERRIDES = {
+  lua: '#51a0cf',
+  c: '#8b949e',
+  powershell: '#4da3ff',
+};
+
 const PT_BR_MONTHS_SHORT = [
   'jan.',
   'fev.',
@@ -90,6 +96,48 @@ export function getTodayInTimezone(timezone, now = new Date()) {
     day: '2-digit',
   });
   return formatter.format(now);
+}
+
+/**
+ * Returns today's YYYY-MM-DD string in UTC.
+ */
+export function getUtcToday(now = new Date()) {
+  return now.toISOString().slice(0, 10);
+}
+
+/**
+ * Formats an update timestamp in pt-BR for the target timezone (e.g. "Atualizado em 17/12 às 22:30").
+ */
+export function formatUpdatedAtPtBr(timezone, now = new Date()) {
+  const parts = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: timezone,
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(now);
+
+  const get = (type) => parts.find((p) => p.type === type)?.value ?? '00';
+  return `Atualizado em ${get('day')}/${get('month')} às ${get('hour')}:${get('minute')}`;
+}
+
+/**
+ * Ensures hex colors have enough perceived brightness against the dark #1a1b27 background.
+ */
+function ensureReadableColor(hexColor) {
+  if (typeof hexColor !== 'string' || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hexColor)) {
+    return THEME.title;
+  }
+  const normalized =
+    hexColor.length === 4
+      ? `#${hexColor[1]}${hexColor[1]}${hexColor[2]}${hexColor[2]}${hexColor[3]}${hexColor[3]}`
+      : hexColor;
+  const r = Number.parseInt(normalized.slice(1, 3), 16);
+  const g = Number.parseInt(normalized.slice(3, 5), 16);
+  const b = Number.parseInt(normalized.slice(5, 7), 16);
+  const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+  return luminance < 65 ? THEME.title : normalized;
 }
 
 /**
@@ -204,8 +252,10 @@ export function computeTopLanguages(
 
     for (const edge of edges) {
       const name = edge.node.name;
-      const fallbackColor = FALLBACK_LANG_COLORS[name.toLowerCase()] ?? THEME.title;
-      const color = edge.node.color || fallbackColor;
+      const lowerName = name.toLowerCase();
+      const overrideColor = DARK_BG_COLOR_OVERRIDES[lowerName];
+      const fallbackColor = FALLBACK_LANG_COLORS[lowerName] ?? THEME.title;
+      const color = overrideColor || ensureReadableColor(edge.node.color || fallbackColor);
       const contribution = repoWeight * (edge.size / repoBytes);
       const prev = scores.get(name) ?? { name, color, score: 0, bytes: 0 };
       prev.score += contribution;
@@ -231,14 +281,24 @@ export function computeTopLanguages(
 
 /**
  * Computes total contributions, current streak, and longest streak from a deduplicated date map.
+ * Rolls late-evening local contributions that GitHub already bucketed into utcTodayStr back onto todayStr.
  */
-export function computeStreaks(dayMap, { todayStr, createdAtDate }) {
-  const validDates = [...dayMap.keys()].filter((d) => d <= todayStr).sort();
+export function computeStreaks(dayMap, { todayStr, utcTodayStr = todayStr, createdAtDate }) {
+  const effectiveMap = new Map(dayMap);
+  if (utcTodayStr > todayStr) {
+    const overflowCount = effectiveMap.get(utcTodayStr) ?? 0;
+    if (overflowCount > 0) {
+      effectiveMap.set(todayStr, (effectiveMap.get(todayStr) ?? 0) + overflowCount);
+    }
+    effectiveMap.delete(utcTodayStr);
+  }
+
+  const validDates = [...effectiveMap.keys()].filter((d) => d <= todayStr).sort();
   let totalContributions = 0;
   let firstContributionDate = null;
 
   for (const date of validDates) {
-    const count = dayMap.get(date) ?? 0;
+    const count = effectiveMap.get(date) ?? 0;
     totalContributions += count;
     if (count > 0 && !firstContributionDate) {
       firstContributionDate = date;
@@ -259,7 +319,7 @@ export function computeStreaks(dayMap, { todayStr, createdAtDate }) {
     let cursor = validDates[0];
 
     while (cursor <= todayStr) {
-      const count = dayMap.get(cursor) ?? 0;
+      const count = effectiveMap.get(cursor) ?? 0;
       if (count > 0) {
         if (runLength === 0) runStart = cursor;
         runLength += 1;
@@ -283,15 +343,15 @@ export function computeStreaks(dayMap, { todayStr, createdAtDate }) {
   let currentEnd = todayStr;
 
   let streakCursor = null;
-  if ((dayMap.get(todayStr) ?? 0) > 0) {
+  if ((effectiveMap.get(todayStr) ?? 0) > 0) {
     streakCursor = todayStr;
-  } else if ((dayMap.get(yesterdayStr) ?? 0) > 0) {
+  } else if ((effectiveMap.get(yesterdayStr) ?? 0) > 0) {
     streakCursor = yesterdayStr;
   }
 
   if (streakCursor) {
     currentEnd = streakCursor;
-    while (streakCursor >= (validDates[0] ?? streakCursor) && (dayMap.get(streakCursor) ?? 0) > 0) {
+    while (streakCursor >= (validDates[0] ?? streakCursor) && (effectiveMap.get(streakCursor) ?? 0) > 0) {
       currentStart = streakCursor;
       currentStreak += 1;
       streakCursor = addDays(streakCursor, -1);
@@ -321,38 +381,39 @@ export function renderStatsSvg({
   publicReposCount,
   contributedTo,
   rank,
+  updatedAtLabel = '',
 }) {
-  const width = 450;
+  const width = 415;
   const height = 165;
-  const radius = 36;
+  const radius = 33;
   const circumference = 2 * Math.PI * radius;
   const progressRatio = Math.max(0.05, Math.min(1, (100 - rank.percentile) / 100));
   const strokeDashoffset = (circumference * (1 - progressRatio)).toFixed(2);
 
   const rows = [
     {
-      y: 66,
+      y: 60,
       label: 'Total de estrelas:',
       value: formatNumberPtBr(totalStars),
       iconPath:
         'M8 .25a.75.75 0 01.673.418l1.882 3.815 4.21.612a.75.75 0 01.416 1.279l-3.046 2.97.719 4.192a.75.75 0 01-1.088.791L8 12.347l-3.766 1.98a.75.75 0 01-1.088-.79l.72-4.194L.818 6.374a.75.75 0 01.416-1.28l4.21-.611L7.327.668A.75.75 0 018 .25z',
     },
     {
-      y: 90,
+      y: 82,
       label: 'Commits (último ano):',
       value: formatNumberPtBr(commitsLastYear),
       iconPath:
         'M10.5 7.75a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0zm1.43.75a4.002 4.002 0 01-7.86 0H.75a.75.75 0 110-1.5h3.32a4.001 4.001 0 017.86 0h3.32a.75.75 0 110 1.5h-3.32z',
     },
     {
-      y: 114,
+      y: 104,
       label: 'Repositórios públicos:',
       value: formatNumberPtBr(publicReposCount),
       iconPath:
         'M2 2.5A2.5 2.5 0 014.5 0h8.75a.75.75 0 01.75.75v12.5a.75.75 0 01-.75.75h-2.5a.75.75 0 110-1.5h1.75v-2h-8a1 1 0 00-.714 1.7.75.75 0 01-1.072 1.05A2.495 2.495 0 012 11.5v-9zm10.5-1V9h-8c-.356 0-.694.074-1 .208V2.5a1 1 0 011-1h8zM5 12.25v3.25a.25.25 0 00.4.2l1.45-1.087a.25.25 0 01.3 0L8.6 15.7a.25.25 0 00.4-.2v-3.25a.25.25 0 00-.25-.25h-3.5a.25.25 0 00-.25.25z',
     },
     {
-      y: 138,
+      y: 126,
       label: 'Contribuiu para (ano):',
       value: formatNumberPtBr(contributedTo),
       iconPath:
@@ -362,17 +423,20 @@ export function renderStatsSvg({
 
   const rowsMarkup = rows
     .map(
-      (row) => `  <g transform="translate(25, ${row.y - 12})">
+      (row) => `  <g transform="translate(20, ${row.y - 12})">
     <svg width="16" height="16" viewBox="0 0 16 16" fill="${THEME.icon}">
       <path fill-rule="evenodd" d="${row.iconPath}" />
     </svg>
-    <text x="25" y="12" class="stat-label">${escapeXml(row.label)}</text>
-    <text x="208" y="12" class="stat-value">${escapeXml(row.value)}</text>
+    <text x="24" y="12" class="stat-label">${escapeXml(row.label)}</text>
+    <text x="194" y="12" class="stat-value">${escapeXml(row.value)}</text>
   </g>`
     )
     .join('\n');
 
   const title = `Estatísticas de ${displayName}`;
+  const updatedMarkup = updatedAtLabel
+    ? `\n  <text x="395" y="154" text-anchor="end" class="updated-at">${escapeXml(updatedAtLabel)}</text>`
+    : '';
 
   return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="statsTitle statsDesc">
   <title id="statsTitle">${escapeXml(title)}, Rank: ${escapeXml(rank.level)}</title>
@@ -382,21 +446,22 @@ export function renderStatsSvg({
     )}, Repositórios públicos: ${formatNumberPtBr(publicReposCount)}`
   )}</desc>
   <style>
-    .header { font: 600 18px ${FONT_FAMILY}; fill: ${THEME.title}; }
-    .stat-label { font: 600 14px ${FONT_FAMILY}; fill: ${THEME.text}; }
-    .stat-value { font: 700 14px ${FONT_FAMILY}; fill: ${THEME.text}; }
-    .rank-text { font: 800 24px ${FONT_FAMILY}; fill: ${THEME.text}; }
+    .header { font: 600 17px ${FONT_FAMILY}; fill: ${THEME.title}; }
+    .stat-label { font: 600 13.5px ${FONT_FAMILY}; fill: ${THEME.text}; }
+    .stat-value { font: 700 13.5px ${FONT_FAMILY}; fill: ${THEME.text}; }
+    .rank-text { font: 800 22px ${FONT_FAMILY}; fill: ${THEME.text}; }
+    .updated-at { font: 400 9.5px ${FONT_FAMILY}; fill: ${THEME.muted}; opacity: 0.85; }
   </style>
   <rect x="0" y="0" width="${width}" height="${height}" rx="4.5" fill="${THEME.bg}" stroke="none" />
-  <text x="25" y="34" class="header">${escapeXml(title)}</text>
+  <text x="20" y="32" class="header">${escapeXml(title)}</text>
 ${rowsMarkup}
-  <g transform="translate(382, 92)">
+  <g transform="translate(350, 88)">
     <circle cx="0" cy="0" r="${radius}" fill="none" stroke="${THEME.title}" stroke-width="5.5" opacity="0.2" />
     <circle cx="0" cy="0" r="${radius}" fill="none" stroke="${THEME.title}" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${circumference.toFixed(
       2
     )}" stroke-dashoffset="${strokeDashoffset}" transform="rotate(-90)" />
     <text x="0" y="8" text-anchor="middle" class="rank-text">${escapeXml(rank.level)}</text>
-  </g>
+  </g>${updatedMarkup}
 </svg>
 `;
 }
@@ -405,11 +470,11 @@ ${rowsMarkup}
  * Renders the top languages compact card in Tokyo Night (no border, pt-BR).
  */
 export function renderTopLangsSvg({ languages, analyzedReposCount }) {
-  const width = 400;
+  const width = 370;
   const height = 165;
-  const barX = 25;
-  const barY = 50;
-  const barWidth = 350;
+  const barX = 20;
+  const barY = 46;
+  const barWidth = 330;
   const barHeight = 8;
 
   let currentX = barX;
@@ -431,19 +496,19 @@ export function renderTopLangsSvg({ languages, analyzedReposCount }) {
     .map((lang, idx) => {
       const col = idx % 2;
       const row = Math.floor(idx / 2);
-      const x = col === 0 ? 25 : 210;
-      const y = 80 + row * 21;
-      const label = `${truncateText(lang.name, 13)} ${lang.percentage.toFixed(2)}%`;
+      const x = col === 0 ? 20 : 195;
+      const y = 76 + row * 22;
+      const label = `${truncateText(lang.name, 12)} ${lang.percentage.toFixed(2)}%`;
       return `  <g transform="translate(${x}, ${y})">
     <circle cx="5" cy="-4" r="5" fill="${escapeXml(lang.color)}" />
-    <text x="16" y="0" class="lang-name">${escapeXml(label)}</text>
+    <text x="15" y="0" class="lang-name">${escapeXml(label)}</text>
   </g>`;
     })
     .join('\n');
 
   const emptyMarkup =
     languages.length === 0
-      ? `  <text x="25" y="92" class="lang-name">Nenhuma linguagem encontrada</text>`
+      ? `  <text x="20" y="92" class="lang-name">Nenhuma linguagem encontrada</text>`
       : legendItems;
 
   return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="langsTitle langsDesc">
@@ -452,9 +517,9 @@ export function renderTopLangsSvg({ languages, analyzedReposCount }) {
     languages.map((l) => `${l.name} ${l.percentage.toFixed(2)}%`).join(', ')
   )}</desc>
   <style>
-    .header { font: 600 18px ${FONT_FAMILY}; fill: ${THEME.title}; }
+    .header { font: 600 17px ${FONT_FAMILY}; fill: ${THEME.title}; }
     .subtitle { font: 400 11px ${FONT_FAMILY}; fill: ${THEME.muted}; }
-    .lang-name { font: 400 12px ${FONT_FAMILY}; fill: ${THEME.text}; }
+    .lang-name { font: 400 11.5px ${FONT_FAMILY}; fill: ${THEME.text}; }
   </style>
   <defs>
     <clipPath id="progressClip">
@@ -462,8 +527,8 @@ export function renderTopLangsSvg({ languages, analyzedReposCount }) {
     </clipPath>
   </defs>
   <rect x="0" y="0" width="${width}" height="${height}" rx="4.5" fill="${THEME.bg}" stroke="none" />
-  <text x="25" y="34" class="header">Linguagens mais usadas</text>
-  <text x="375" y="34" text-anchor="end" class="subtitle">${escapeXml(
+  <text x="20" y="32" class="header">Linguagens mais usadas</text>
+  <text x="350" y="32" text-anchor="end" class="subtitle">${escapeXml(
     `${formatNumberPtBr(analyzedReposCount)} repos`
   )}</text>
   <g clip-path="url(#progressClip)">
@@ -493,7 +558,7 @@ function formatStreakRange(startDate, endDate, currentYear) {
 /**
  * Renders the 3-column streak stats card in Tokyo Night (no border, pt-BR).
  */
-export function renderStreakSvg(streakData) {
+export function renderStreakSvg(streakData, { updatedAtLabel = '' } = {}) {
   const width = 495;
   const height = 195;
   const currentYear = Number(streakData.todayStr.slice(0, 4));
@@ -508,6 +573,10 @@ export function renderStreakSvg(streakData) {
       ? formatStreakRange(streakData.longestStart, streakData.longestEnd, currentYear)
       : formatDatePtBr(streakData.todayStr, { includeYear: false });
 
+  const updatedMarkup = updatedAtLabel
+    ? `\n  <text x="480" y="186" text-anchor="end" class="updated-at">${escapeXml(updatedAtLabel)}</text>`
+    : '';
+
   return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="streakTitle streakDesc">
   <title id="streakTitle">Sequência de Contribuições</title>
   <desc id="streakDesc">${escapeXml(
@@ -521,6 +590,7 @@ export function renderStreakSvg(streakData) {
     .stat-label { font: 600 13px ${FONT_FAMILY}; fill: ${THEME.text}; }
     .streak-label { font: 700 14px ${FONT_FAMILY}; fill: ${THEME.title}; }
     .date-label { font: 400 12px ${FONT_FAMILY}; fill: ${THEME.secondary}; }
+    .updated-at { font: 400 9.5px ${FONT_FAMILY}; fill: ${THEME.muted}; opacity: 0.85; }
   </style>
   <defs>
     <mask id="ringMask">
@@ -530,8 +600,8 @@ export function renderStreakSvg(streakData) {
   </defs>
   <rect x="0" y="0" width="${width}" height="${height}" rx="4.5" fill="${THEME.bg}" stroke="none" />
 
-  <line x1="165" y1="28" x2="165" y2="170" stroke="${THEME.divider}" stroke-width="1" />
-  <line x1="330" y1="28" x2="330" y2="170" stroke="${THEME.divider}" stroke-width="1" />
+  <line x1="165" y1="26" x2="165" y2="166" stroke="${THEME.divider}" stroke-width="1" />
+  <line x1="330" y1="26" x2="330" y2="166" stroke="${THEME.divider}" stroke-width="1" />
 
   <!-- Total Contributions -->
   <g transform="translate(82.5, 0)">
@@ -556,8 +626,8 @@ export function renderStreakSvg(streakData) {
     <text x="247.5" y="81" text-anchor="middle" class="streak-num">${escapeXml(
       formatNumberPtBr(streakData.currentStreak)
     )}</text>
-    <text x="247.5" y="140" text-anchor="middle" class="streak-label">Sequência Atual</text>
-    <text x="247.5" y="164" text-anchor="middle" class="date-label">${escapeXml(
+    <text x="247.5" y="138" text-anchor="middle" class="streak-label">Sequência Atual</text>
+    <text x="247.5" y="162" text-anchor="middle" class="date-label">${escapeXml(
       currentRangeLabel
     )}</text>
   </g>
@@ -571,7 +641,7 @@ export function renderStreakSvg(streakData) {
     <text x="0" y="136" text-anchor="middle" class="date-label">${escapeXml(
       longestRangeLabel
     )}</text>
-  </g>
+  </g>${updatedMarkup}
 </svg>
 `;
 }
@@ -686,8 +756,9 @@ async function fetchGitHubStats(token, username, timezone) {
   }
 
   const todayStr = getTodayInTimezone(timezone);
+  const utcTodayStr = getUtcToday();
   const startYear = Number(user.createdAt.slice(0, 4));
-  const endYear = Number(todayStr.slice(0, 4));
+  const endYear = Math.max(Number(todayStr.slice(0, 4)), Number(utcTodayStr.slice(0, 4)));
   const years = [];
   for (let y = startYear; y <= endYear; y += 1) {
     years.push(y);
@@ -736,7 +807,7 @@ async function fetchGitHubStats(token, username, timezone) {
     }
   }
 
-  return { user, allRepos, dayMap, todayStr };
+  return { user, allRepos, dayMap, todayStr, utcTodayStr };
 }
 
 /**
@@ -744,6 +815,7 @@ async function fetchGitHubStats(token, username, timezone) {
  */
 function buildDemoData(timezone) {
   const todayStr = getTodayInTimezone(timezone);
+  const utcTodayStr = getUtcToday();
   const dayMap = new Map();
   const baseDate = addDays(todayStr, -24);
   for (let i = 0; i <= 24; i += 1) {
@@ -814,6 +886,7 @@ function buildDemoData(timezone) {
     ],
     dayMap,
     todayStr,
+    utcTodayStr,
   };
 }
 
@@ -894,11 +967,31 @@ function runSelfTests() {
   assert.equal(streakZero.currentStreak, 0);
   assert.equal(streakZero.currentStart, '2026-12-17');
 
-  // 4. Timezone day roll-over check
+  // 4. Timezone day roll-over check & post-21h BRT UTC fold-in
   const utcLateNight = new Date('2026-12-18T01:30:00Z'); // 22:30 in America/Sao_Paulo on Dec 17
   assert.equal(getTodayInTimezone('America/Sao_Paulo', utcLateNight), '2026-12-17');
+  assert.equal(getUtcToday(utcLateNight), '2026-12-18');
+  assert.equal(
+    formatUpdatedAtPtBr('America/Sao_Paulo', utcLateNight),
+    'Atualizado em 17/12 às 22:30'
+  );
 
-  // 5. Log-weighted languages filter forks, hidden langs, and balance mega-repos
+  const post21hMap = new Map([
+    ['2026-12-16', 2],
+    ['2026-12-17', 0],
+    ['2026-12-18', 5],
+  ]);
+  const streakPost21h = computeStreaks(post21hMap, {
+    todayStr: '2026-12-17',
+    utcTodayStr: '2026-12-18',
+    createdAtDate: '2015-11-09',
+  });
+  assert.equal(streakPost21h.totalContributions, 7);
+  assert.equal(streakPost21h.currentStreak, 2);
+  assert.equal(streakPost21h.currentStart, '2026-12-16');
+  assert.equal(streakPost21h.currentEnd, '2026-12-17');
+
+  // 5. Log-weighted languages filter forks, hidden langs, balance mega-repos, and brighten dark colors
   const demoRepos = [
     {
       name: 'huge-c',
@@ -921,6 +1014,11 @@ function runSelfTests() {
       languages: { edges: [{ size: 35_000, node: { name: 'TypeScript', color: '#3178c6' } }] },
     },
     {
+      name: 'lua-script',
+      isFork: false,
+      languages: { edges: [{ size: 15_000, node: { name: 'Lua', color: '#000080' } }] },
+    },
+    {
       name: 'forked-php',
       isFork: true,
       languages: { edges: [{ size: 90_000, node: { name: 'Ruby', color: '#701516' } }] },
@@ -930,8 +1028,9 @@ function runSelfTests() {
     hideLangs: new Set(['vue', 'php']),
     langsCount: 8,
   });
-  assert.equal(analyzedReposCount, 3);
+  assert.equal(analyzedReposCount, 4);
   assert.equal(languages[0].name, 'TypeScript');
+  assert.equal(languages.find((l) => l.name === 'Lua')?.color, '#51a0cf');
   assert.ok(!languages.some((l) => l.name === 'Vue' || l.name === 'Ruby'));
   const pctSum = languages.reduce((s, l) => s + l.percentage, 0);
   assert.ok(Math.abs(pctSum - 100) < 0.01);
@@ -953,6 +1052,7 @@ function runSelfTests() {
   });
   assert.ok(['S', 'A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C'].includes(rank.level));
 
+  const updatedLabel = formatUpdatedAtPtBr('America/Sao_Paulo', utcLateNight);
   const svgs = [
     renderStatsSvg({
       displayName: 'Gustavo & <Feriani>',
@@ -961,9 +1061,10 @@ function runSelfTests() {
       publicReposCount: 157,
       contributedTo: 3,
       rank,
+      updatedAtLabel: updatedLabel,
     }),
     renderTopLangsSvg({ languages, analyzedReposCount }),
-    renderStreakSvg(streakActive),
+    renderStreakSvg(streakActive, { updatedAtLabel: updatedLabel }),
   ];
 
   for (const svg of svgs) {
@@ -972,6 +1073,10 @@ function runSelfTests() {
     assert.ok(!svg.includes('<script'), 'SVG não pode conter script');
     assert.ok(!svg.includes('<foreignObject'), 'SVG não pode conter foreignObject');
   }
+  assert.ok(svgs[0].includes('width="415"'));
+  assert.ok(svgs[1].includes('width="370"'));
+  assert.ok(svgs[0].includes('Atualizado em'));
+  assert.ok(svgs[2].includes('Atualizado em'));
   assert.ok(svgs[0].includes('Gustavo &amp; &lt;Feriani&gt;'));
 
   console.log('Todos os testes internos passaram com sucesso.');
@@ -991,7 +1096,7 @@ async function main() {
     throw new Error('GITHUB_TOKEN não definido. Use --demo ou --self-test para execução local.');
   }
 
-  const { user, allRepos, dayMap, todayStr } = isDemo
+  const { user, allRepos, dayMap, todayStr, utcTodayStr } = isDemo
     ? buildDemoData(config.timezone)
     : await fetchGitHubStats(config.token, config.username, config.timezone);
 
@@ -1018,8 +1123,11 @@ async function main() {
 
   const streakData = computeStreaks(dayMap, {
     todayStr,
+    utcTodayStr,
     createdAtDate: user.createdAt.slice(0, 10),
   });
+
+  const updatedAtLabel = formatUpdatedAtPtBr(config.timezone);
 
   const statsSvg = renderStatsSvg({
     displayName: user.name || user.login,
@@ -1028,10 +1136,11 @@ async function main() {
     publicReposCount: user.repositories?.totalCount ?? allRepos.length,
     contributedTo: user.repositoriesContributedTo?.totalCount ?? 0,
     rank,
+    updatedAtLabel,
   });
 
   const topLangsSvg = renderTopLangsSvg({ languages, analyzedReposCount });
-  const streakSvg = renderStreakSvg(streakData);
+  const streakSvg = renderStreakSvg(streakData, { updatedAtLabel });
 
   fs.mkdirSync(config.outputDir, { recursive: true });
   fs.writeFileSync(path.join(config.outputDir, 'stats.svg'), statsSvg, 'utf8');
