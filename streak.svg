@@ -1,0 +1,53 @@
+<svg width="495" height="195" viewBox="0 0 495 195" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="streakTitle streakDesc">
+  <title id="streakTitle">Sequência de Contribuições</title>
+  <desc id="streakDesc">Total de contribuições: 2.482, Sequência atual: 2 dias, Maior sequência: 9 dias</desc>
+  <style>
+    .stat-num { font: 700 28px 'Segoe UI', Ubuntu, Sans-Serif; fill: #70a5fd; }
+    .streak-num { font: 700 28px 'Segoe UI', Ubuntu, Sans-Serif; fill: #e4e2e2; }
+    .stat-label { font: 600 13px 'Segoe UI', Ubuntu, Sans-Serif; fill: #38bdae; }
+    .streak-label { font: 700 14px 'Segoe UI', Ubuntu, Sans-Serif; fill: #70a5fd; }
+    .date-label { font: 400 12px 'Segoe UI', Ubuntu, Sans-Serif; fill: #e4e2e2; }
+    .updated-at { font: 400 9.5px 'Segoe UI', Ubuntu, Sans-Serif; fill: #7a82a6; opacity: 0.85; }
+  </style>
+  <defs>
+    <mask id="ringMask">
+      <rect x="0" y="0" width="495" height="195" fill="#ffffff" />
+      <circle cx="247.5" cy="31" r="14" fill="#000000" />
+    </mask>
+  </defs>
+  <rect x="0" y="0" width="495" height="195" rx="4.5" fill="#1a1b27" stroke="none" />
+
+  <line x1="165" y1="26" x2="165" y2="166" stroke="#292e42" stroke-width="1" />
+  <line x1="330" y1="26" x2="330" y2="166" stroke="#292e42" stroke-width="1" />
+
+  <!-- Total Contributions -->
+  <g transform="translate(82.5, 0)">
+    <text x="0" y="68" text-anchor="middle" class="stat-num">2.482</text>
+    <text x="0" y="102" text-anchor="middle" class="stat-label">Total de Contribuições</text>
+    <text x="0" y="128" text-anchor="middle" class="date-label">
+      <tspan x="0" dy="0">8 de nov. de 2015</tspan>
+      <tspan x="0" dy="16">- Presente</tspan>
+    </text>
+  </g>
+
+  <!-- Current Streak -->
+  <g>
+    <circle cx="247.5" cy="71" r="40" fill="none" stroke="#bf91f3" stroke-width="5" mask="url(#ringMask)" />
+    <g transform="translate(235.5, 18)">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path d="M12.7 2.2c.2 2.9-1.2 4.9-2.8 6.5-1.4 1.4-2.6 2.7-2.6 4.7a4.7 4.7 0 009.4 0c0-2-.9-3.6-2-5.1-.5-.7-1-1.4-1.3-2.3-.3 1.4-1.1 2.2-1.8 2.8.8-1.9 1.3-3.8 1.1-6.6z" fill="#bf91f3" />
+      </svg>
+    </g>
+    <text x="247.5" y="81" text-anchor="middle" class="streak-num">2</text>
+    <text x="247.5" y="138" text-anchor="middle" class="streak-label">Sequência Atual</text>
+    <text x="247.5" y="162" text-anchor="middle" class="date-label">17 de dez. - 18 de dez.</text>
+  </g>
+
+  <!-- Longest Streak -->
+  <g transform="translate(412.5, 0)">
+    <text x="0" y="68" text-anchor="middle" class="stat-num">9</text>
+    <text x="0" y="102" text-anchor="middle" class="stat-label">Maior Sequência</text>
+    <text x="0" y="136" text-anchor="middle" class="date-label">11 de nov. - 19 de nov.</text>
+  </g>
+  <text x="480" y="186" text-anchor="end" class="updated-at">Atualizado em 19/12 às 16:33</text>
+</svg>
