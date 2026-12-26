@@ -1,0 +1,47 @@
+<svg width="415" height="165" viewBox="0 0 415 165" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="statsTitle statsDesc">
+  <title id="statsTitle">Estatísticas de Gustavo Feriani, Rank: B+</title>
+  <desc id="statsDesc">Total de estrelas: 199, Commits no último ano: 876, Repositórios públicos: 157</desc>
+  <style>
+    .header { font: 600 17px 'Segoe UI', Ubuntu, Sans-Serif; fill: #70a5fd; }
+    .stat-label { font: 600 13.5px 'Segoe UI', Ubuntu, Sans-Serif; fill: #38bdae; }
+    .stat-value { font: 700 13.5px 'Segoe UI', Ubuntu, Sans-Serif; fill: #38bdae; }
+    .rank-text { font: 800 22px 'Segoe UI', Ubuntu, Sans-Serif; fill: #38bdae; }
+    .updated-at { font: 400 9.5px 'Segoe UI', Ubuntu, Sans-Serif; fill: #7a82a6; opacity: 0.85; }
+  </style>
+  <rect x="0" y="0" width="415" height="165" rx="4.5" fill="#1a1b27" stroke="none" />
+  <text x="20" y="32" class="header">Estatísticas de Gustavo Feriani</text>
+  <g transform="translate(20, 48)">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="#bf91f3">
+      <path fill-rule="evenodd" d="M8 .25a.75.75 0 01.673.418l1.882 3.815 4.21.612a.75.75 0 01.416 1.279l-3.046 2.97.719 4.192a.75.75 0 01-1.088.791L8 12.347l-3.766 1.98a.75.75 0 01-1.088-.79l.72-4.194L.818 6.374a.75.75 0 01.416-1.28l4.21-.611L7.327.668A.75.75 0 018 .25z" />
+    </svg>
+    <text x="24" y="12" class="stat-label">Total de estrelas:</text>
+    <text x="194" y="12" class="stat-value">199</text>
+  </g>
+  <g transform="translate(20, 70)">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="#bf91f3">
+      <path fill-rule="evenodd" d="M10.5 7.75a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0zm1.43.75a4.002 4.002 0 01-7.86 0H.75a.75.75 0 110-1.5h3.32a4.001 4.001 0 017.86 0h3.32a.75.75 0 110 1.5h-3.32z" />
+    </svg>
+    <text x="24" y="12" class="stat-label">Commits (último ano):</text>
+    <text x="194" y="12" class="stat-value">876</text>
+  </g>
+  <g transform="translate(20, 92)">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="#bf91f3">
+      <path fill-rule="evenodd" d="M2 2.5A2.5 2.5 0 014.5 0h8.75a.75.75 0 01.75.75v12.5a.75.75 0 01-.75.75h-2.5a.75.75 0 110-1.5h1.75v-2h-8a1 1 0 00-.714 1.7.75.75 0 01-1.072 1.05A2.495 2.495 0 012 11.5v-9zm10.5-1V9h-8c-.356 0-.694.074-1 .208V2.5a1 1 0 011-1h8zM5 12.25v3.25a.25.25 0 00.4.2l1.45-1.087a.25.25 0 01.3 0L8.6 15.7a.25.25 0 00.4-.2v-3.25a.25.25 0 00-.25-.25h-3.5a.25.25 0 00-.25.25z" />
+    </svg>
+    <text x="24" y="12" class="stat-label">Repositórios públicos:</text>
+    <text x="194" y="12" class="stat-value">157</text>
+  </g>
+  <g transform="translate(20, 114)">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="#bf91f3">
+      <path fill-rule="evenodd" d="M2 2.5A2.5 2.5 0 014.5 0h8.75a.75.75 0 01.75.75v12.5a.75.75 0 01-.75.75h-2.5a.75.75 0 110-1.5h1.75v-2h-8a1 1 0 00-.714 1.7.75.75 0 01-1.072 1.05A2.495 2.495 0 012 11.5v-9zm10.5-1V9h-8c-.356 0-.694.074-1 .208V2.5a1 1 0 011-1h8z" />
+    </svg>
+    <text x="24" y="12" class="stat-label">Contribuiu para (ano):</text>
+    <text x="194" y="12" class="stat-value">2</text>
+  </g>
+  <g transform="translate(350, 88)">
+    <circle cx="0" cy="0" r="33" fill="none" stroke="#70a5fd" stroke-width="5.5" opacity="0.2" />
+    <circle cx="0" cy="0" r="33" fill="none" stroke="#70a5fd" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="207.35" stroke-dashoffset="98.68" transform="rotate(-90)" />
+    <text x="0" y="8" text-anchor="middle" class="rank-text">B+</text>
+  </g>
+  <text x="395" y="154" text-anchor="end" class="updated-at">Atualizado em 26/12 às 01:50</text>
+</svg>

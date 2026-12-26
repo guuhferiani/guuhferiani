@@ -1,0 +1,60 @@
+<svg width="370" height="165" viewBox="0 0 370 165" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="langsTitle langsDesc">
+  <title id="langsTitle">Linguagens mais usadas</title>
+  <desc id="langsDesc">JavaScript 28.33%, CSS 26.38%, HTML 25.70%, TypeScript 12.19%, C 2.16%, Lua 2.11%, C++ 1.64%, Python 1.51%</desc>
+  <style>
+    .header { font: 600 17px 'Segoe UI', Ubuntu, Sans-Serif; fill: #70a5fd; }
+    .subtitle { font: 400 11px 'Segoe UI', Ubuntu, Sans-Serif; fill: #7a82a6; }
+    .lang-name { font: 400 11.5px 'Segoe UI', Ubuntu, Sans-Serif; fill: #38bdae; }
+  </style>
+  <defs>
+    <clipPath id="progressClip">
+      <rect x="20" y="46" width="330" height="8" rx="4" />
+    </clipPath>
+  </defs>
+  <rect x="0" y="0" width="370" height="165" rx="4.5" fill="#1a1b27" stroke="none" />
+  <text x="20" y="32" class="header">Linguagens mais usadas</text>
+  <text x="350" y="32" text-anchor="end" class="subtitle">139 repos</text>
+  <g clip-path="url(#progressClip)">
+    <rect x="20" y="46" width="330" height="8" fill="#292e42" />
+      <rect x="20.00" y="46" width="93.48" height="8" fill="#f1e05a" />
+      <rect x="113.48" y="46" width="87.05" height="8" fill="#663399" />
+      <rect x="200.52" y="46" width="84.80" height="8" fill="#e34c26" />
+      <rect x="285.32" y="46" width="40.22" height="8" fill="#3178c6" />
+      <rect x="325.54" y="46" width="7.13" height="8" fill="#8b949e" />
+      <rect x="332.66" y="46" width="6.96" height="8" fill="#51a0cf" />
+      <rect x="339.63" y="46" width="5.40" height="8" fill="#f34b7d" />
+      <rect x="345.03" y="46" width="4.97" height="8" fill="#3572A5" />
+  </g>
+  <g transform="translate(20, 76)">
+    <circle cx="5" cy="-4" r="5" fill="#f1e05a" />
+    <text x="15" y="0" class="lang-name">JavaScript 28.33%</text>
+  </g>
+  <g transform="translate(195, 76)">
+    <circle cx="5" cy="-4" r="5" fill="#663399" />
+    <text x="15" y="0" class="lang-name">CSS 26.38%</text>
+  </g>
+  <g transform="translate(20, 98)">
+    <circle cx="5" cy="-4" r="5" fill="#e34c26" />
+    <text x="15" y="0" class="lang-name">HTML 25.70%</text>
+  </g>
+  <g transform="translate(195, 98)">
+    <circle cx="5" cy="-4" r="5" fill="#3178c6" />
+    <text x="15" y="0" class="lang-name">TypeScript 12.19%</text>
+  </g>
+  <g transform="translate(20, 120)">
+    <circle cx="5" cy="-4" r="5" fill="#8b949e" />
+    <text x="15" y="0" class="lang-name">C 2.16%</text>
+  </g>
+  <g transform="translate(195, 120)">
+    <circle cx="5" cy="-4" r="5" fill="#51a0cf" />
+    <text x="15" y="0" class="lang-name">Lua 2.11%</text>
+  </g>
+  <g transform="translate(20, 142)">
+    <circle cx="5" cy="-4" r="5" fill="#f34b7d" />
+    <text x="15" y="0" class="lang-name">C++ 1.64%</text>
+  </g>
+  <g transform="translate(195, 142)">
+    <circle cx="5" cy="-4" r="5" fill="#3572A5" />
+    <text x="15" y="0" class="lang-name">Python 1.51%</text>
+  </g>
+</svg>
